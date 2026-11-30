@@ -31,10 +31,14 @@
 <script>
     const count = document.getElementById("count");
 
-    new TomSelect("#symptoms", {
-        plugins: ["remove_button"],   // adds an x to each selected tag
-        maxOptions: null,             // show all 131 symptoms, not just the first 50
-        closeAfterSelect: false,      // keep the list open to pick several in a row
+        new TomSelect("#symptoms", {
+        plugins: ["remove_button"],
+        maxOptions: null,
+        closeAfterSelect: false,
+        onItemAdd: function () {
+            this.setTextboxValue("");   // clear the typed search text
+            this.refreshOptions();      // show the full list again
+        },
         onChange: function () {
             count.textContent = this.items.length;
         }
