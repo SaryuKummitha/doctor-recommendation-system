@@ -7,18 +7,21 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from dotenv import load_dotenv
 from flask import Flask, redirect, render_template, request, session, url_for
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 # Project folder (one level above /app), so files load no matter where you run from
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")   # read settings from .env, if it exists
 sys.path.append(str(BASE_DIR))
 from src.triage import triage  # noqa: E402
 from src.specialties import ALL_SPECIALTIES, get_specialty  # noqa: E402
 from src.recommender import rank_doctors  # noqa: E402
 from models import db, Doctor, Slot, Appointment  # noqa: E402
 from seed import seed_database, DEMO_PASSWORD  # noqa: E402
+from notifications import notify_booking  # noqa: E402
 
 app = Flask(__name__)
 
@@ -230,6 +233,12 @@ def book(slot_id):
         db.session.rollback()
         return render_template("book.html", slot=slot, assessment=assessment, unavailable=True,
                                error="Sorry, this slot was just booked by someone else. Please choose another.")
+
+    # A failed email shouldn't cancel a booking that's already saved
+    try:
+        notify_booking(appointment, url_for("doctor_dashboard", _external=True))
+    except Exception as exc:
+        app.logger.error(f"Could not send booking emails: {exc}")
 
     session["last_appointment_id"] = appointment.id
     return redirect(url_for("confirmation"))
