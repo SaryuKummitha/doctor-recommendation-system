@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, abort, redirect, render_template, request, session, url_for
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
@@ -28,10 +28,19 @@ app = Flask(__name__)
 # Signs the session cookie. Use a real secret (environment variable) before deploying anywhere.
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")
 
+# Demo mode shows doctor logins for presentations. Never turn this on for a real site.
+DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
+
 # Database: a single SQLite file in the /instance folder
 (BASE_DIR / "instance").mkdir(exist_ok=True)
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{(BASE_DIR / 'instance' / 'careroute.db').as_posix()}"
 db.init_app(app)
+
+
+@app.context_processor
+def inject_demo_mode():
+    """Make demo_mode available in every template."""
+    return {"demo_mode": DEMO_MODE}
 
 
 @app.cli.command("seed-db")
@@ -44,6 +53,16 @@ def seed_db_command():
         print(f"  {specialty}: {Doctor.query.filter_by(specialty=specialty).count()} doctors")
     demo = Doctor.query.filter_by(specialty="General Physician").first()
     print(f"\nDemo login: {demo.email} / {DEMO_PASSWORD}  ({demo.name})")
+
+
+@app.cli.command("list-doctors")
+def list_doctors_command():
+    """Print every doctor's login email, grouped by specialty."""
+    for specialty in ALL_SPECIALTIES:
+        print(f"\n{specialty}")
+        for doc in Doctor.query.filter_by(specialty=specialty).order_by(Doctor.name):
+            print(f"  {doc.name:<28} {doc.email}")
+    print(f"\nPassword for every demo doctor: {DEMO_PASSWORD}")
 
 
 # Load the model and reference data once, when the app starts
@@ -259,7 +278,8 @@ def confirmation():
 @app.route("/doctor/login", methods=["GET", "POST"])
 def doctor_login():
     if request.method == "GET":
-        return render_template("doctor_login.html", error=None)
+        # The demo pages can pre-fill the email with ?email=...
+        return render_template("doctor_login.html", email=request.args.get("email", ""), error=None)
 
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
@@ -307,6 +327,16 @@ def doctor_dashboard():
     stats = {"total": len(appointments), "urgent": len(urgent), "new": len(new_ids)}
     return render_template("dashboard.html", doctor=doctor, urgent=urgent, routine=routine,
                            new_ids=new_ids, stats=stats)
+
+
+# ---------------- Demo helpers (only when DEMO_MODE=1) ----------------
+
+@app.route("/demo/doctors")
+def demo_doctors():
+    if not DEMO_MODE:
+        abort(404)   # behave as if the page doesn't exist
+    doctors = Doctor.query.order_by(Doctor.specialty, Doctor.name).all()
+    return render_template("demo_doctors.html", doctors=doctors, password=DEMO_PASSWORD)
 
 
 if __name__ == "__main__":

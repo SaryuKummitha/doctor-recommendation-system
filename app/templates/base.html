@@ -13,6 +13,8 @@
         <nav>
             <a href="{{ url_for('home') }}">Home</a>
             <a href="{{ url_for('check') }}">Check symptoms</a>
+            {% if demo_mode %}
+            <a href="{{ url_for('demo_doctors') }}">Demo logins</a>{% endif %}
             {% if session.get('doctor_id') %}
             <a href="{{ url_for('doctor_dashboard') }}">Dashboard</a>
             <a href="{{ url_for('doctor_logout') }}">Log out</a>

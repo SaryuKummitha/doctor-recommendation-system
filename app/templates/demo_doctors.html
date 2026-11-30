@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Demo logins | CareRoute{% endblock %}
+
+{% block content %}
+<h1>Demo doctor logins</h1>
+<p class="subtitle">
+    For demonstrations only. Every demo doctor uses the password <strong>{{ password }}</strong>.
+</p>
+
+<div class="card table-wrap">
+    <table class="appt-table">
+        <thead>
+            <tr>
+                <th>Specialty</th>
+                <th>Doctor</th>
+                <th>Email</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in doctors %}
+            <tr>
+                <td>{{ d.specialty }}</td>
+                <td>{{ d.name }}</td>
+                <td class="muted">{{ d.email }}</td>
+                <td><a href="{{ url_for('doctor_login', email=d.email) }}" class="slot">Log in</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
