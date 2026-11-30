@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Admin login | CareRoute{% endblock %}
+
+{% block content %}
+<div class="login-card">
+    <h1>Admin login</h1>
+    <p class="subtitle">Sign in to view the analytics dashboard.</p>
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" class="card">
+        <label class="field-label" for="password">Admin password</label>
+        <input type="password" id="password" name="password" class="input" required>
+        <button type="submit" class="btn">Log in</button>
+    </form>
+</div>
+{% endblock %}

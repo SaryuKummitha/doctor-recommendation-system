@@ -179,3 +179,17 @@ button.btn { border: none; cursor: pointer; font-size: 1rem; font-family: inheri
 }
 .muted { color: #6b7280; font-size: 0.9rem; }
 .appt-table td:first-child { white-space: nowrap; }
+/* ---------- Analytics ---------- */
+.stats-4 { grid-template-columns: repeat(4, 1fr); }
+.chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+.chart-grid h3 { margin-bottom: 12px; }
+.figure { width: 100%; height: auto; border-radius: 8px; }
+
+.heatmap { width: 100%; border-collapse: collapse; text-align: center; }
+.heatmap th, .heatmap td { padding: 10px; border: 1px solid #f3f4f6; }
+.heatmap th { font-size: 0.8rem; color: #6b7280; font-weight: 600; }
+
+@media (max-width: 768px) {
+    .stats-4, .chart-grid { grid-template-columns: 1fr; }
+}
+.chart-box { position: relative; height: 340px; }

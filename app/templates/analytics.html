@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics | CareRoute{% endblock %}
+
+{% block content %}
+<h1>Analytics dashboard</h1>
+<p class="subtitle">Booking demand, capacity, and model insights across all doctors.</p>
+
+<div class="stats stats-4">
+    <div class="card stat"><span class="stat-number">{{ data.kpis.appointments }}</span>Appointments</div>
+    <div class="card stat"><span class="stat-number urgent-text">{{ data.kpis.urgent_share }}%</span>Urgent</div>
+    <div class="card stat"><span class="stat-number">{{ data.kpis.utilization }}%</span>Slots booked</div>
+    <div class="card stat"><span class="stat-number">{{ data.kpis.median_lead_days }}</span>Median days, booking to visit</div>
+</div>
+
+<div class="chart-grid">
+    <div class="card">
+        <h3>Appointments by specialty</h3>
+        <div class="chart-box"><canvas id="specialtyChart"></canvas></div>
+    </div>
+    <div class="card">
+        <h3>Capacity used by specialty</h3>
+        <div class="chart-box"><canvas id="utilizationChart"></canvas></div>
+    </div>
+    <div class="card">
+        <h3>Most common predicted conditions</h3>
+        <div class="chart-box"><canvas id="conditionsChart"></canvas></div>
+    </div>
+    <div class="card">
+        <h3>Doctor rating vs. schedule fullness</h3>
+        <div class="chart-box"><canvas id="scatterChart"></canvas></div>
+        <p class="muted">Correlation: {{ data.correlation }}</p>
+    </div>
+</div>
+
+<h2 class="section-title">When are appointments booked?</h2>
+<p class="subtitle">Darker cells mean more appointments.</p>
+<div class="card table-wrap">
+    <table class="heatmap">
+        <thead>
+            <tr>
+                <th></th>
+                {% for h in data.hours %}
+                <th>{{ h if h <= 12 else h - 12 }}{{ "am" if h < 12 else "pm" }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in data.heatmap %}
+            <tr>
+                <th>{{ row.day }}</th>
+                {% for cell in row.cells %}
+                <td style="background: rgba(15, 118, 110, {{ cell.intensity }}); color: {{ 'white' if cell.intensity > 0.5 else '#1f2937' }};">
+                    {{ cell.count }}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h2 class="section-title">Busiest doctors</h2>
+<div class="card table-wrap">
+    <table class="appt-table">
+        <thead>
+            <tr><th>Doctor</th><th>Specialty</th><th>Rating</th><th>Slots booked</th></tr>
+        </thead>
+        <tbody>
+            {% for d in data.top_doctors %}
+            <tr>
+                <td>{{ d.name }}</td>
+                <td>{{ d.specialty }}</td>
+                <td>★ {{ d.rating }}</td>
+                <td>{{ d.booked }} / {{ d.total }} ({{ d.utilization }}%)</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h2 class="section-title">Model insights</h2>
+<div class="chart-grid">
+    <div class="card">
+        <h3>Accuracy when patients report few symptoms</h3>
+        <img src="{{ url_for('admin.figure', filename='robustness_test.png') }}"
+             alt="Model accuracy by number of symptoms" class="figure">
+    </div>
+    <div class="card">
+        <h3>Most common symptoms in the dataset</h3>
+        <img src="{{ url_for('admin.figure', filename='top_symptoms.png') }}"
+             alt="Top 20 symptoms" class="figure">
+    </div>
+</div>
+
+<p class="note">Appointment data is synthetic, generated with simulated demand patterns for demonstration.</p>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const charts = {{ data.charts | tojson }};
+    const teal = "#0f766e";
+    const amber = "#d97706";
+
+    // Show every label on horizontal bar charts instead of skipping some
+    const showAllLabels = { ticks: { autoSkip: false } };
+
+    new Chart(document.getElementById("specialtyChart"), {
+        type: "bar",
+        data: {
+            labels: charts.specialty.labels,
+            datasets: [
+                { label: "Urgent", data: charts.specialty.urgent, backgroundColor: amber },
+                { label: "Routine", data: charts.specialty.routine, backgroundColor: teal },
+            ],
+        },
+        options: {
+            indexAxis: "y",
+            maintainAspectRatio: false,
+            scales: { x: { stacked: true }, y: { stacked: true, ...showAllLabels } },
+        },
+    });
+
+    new Chart(document.getElementById("utilizationChart"), {
+        type: "bar",
+        data: {
+            labels: charts.utilization.labels,
+            datasets: [{ label: "% of slots booked", data: charts.utilization.values, backgroundColor: teal }],
+        },
+        options: {
+            indexAxis: "y",
+            maintainAspectRatio: false,
+            scales: { x: { min: 0, max: 100 }, y: showAllLabels },
+        },
+    });
+
+    new Chart(document.getElementById("conditionsChart"), {
+        type: "bar",
+        data: {
+            labels: charts.conditions.labels,
+            datasets: [{ label: "Appointments", data: charts.conditions.values, backgroundColor: teal }],
+        },
+        options: {
+            indexAxis: "y",
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: showAllLabels },
+        },
+    });
+
+    new Chart(document.getElementById("scatterChart"), {
+        type: "scatter",
+        data: { datasets: [{ label: "Doctors", data: charts.scatter, backgroundColor: teal }] },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { title: { display: true, text: "Patient rating" } },
+                y: { title: { display: true, text: "% of slots booked" } },
+            },
+        },
+    });
+</script>
+{% endblock %}

@@ -22,7 +22,7 @@ from src.recommender import rank_doctors  # noqa: E402
 from models import db, Doctor, Slot, Appointment  # noqa: E402
 from seed import seed_database, DEMO_PASSWORD  # noqa: E402
 from notifications import notify_booking  # noqa: E402
-
+from admin import admin_bp  # noqa: E402
 app = Flask(__name__)
 
 # Signs the session cookie. Use a real secret (environment variable) before deploying anywhere.
@@ -35,6 +35,7 @@ DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
 (BASE_DIR / "instance").mkdir(exist_ok=True)
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{(BASE_DIR / 'instance' / 'careroute.db').as_posix()}"
 db.init_app(app)
+app.register_blueprint(admin_bp)
 
 
 @app.context_processor

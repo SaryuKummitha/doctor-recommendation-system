@@ -12,6 +12,31 @@ from src.triage import DISEASE_URGENCY
 DEMO_PASSWORD = "doctor123"
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Simulated demand patterns, so the analytics dashboard has realistic structure to find
+SPECIALTY_DEMAND = {
+    "General Physician": 1.4, "Dermatologist": 1.2, "Gastroenterologist": 1.1,
+    "Orthopedist": 1.0, "Endocrinologist": 1.0, "Pulmonologist": 0.9,
+    "Cardiologist": 0.9, "Neurologist": 0.9, "Infectious Disease Specialist": 0.8,
+    "General Surgeon": 0.8, "Urologist": 0.7,
+}
+
+
+def booking_probability(specialty, day, hour, rating, days_ahead):
+    """Chance that a slot is already booked, based on simple, realistic assumptions."""
+    p = 0.28 * SPECIALTY_DEMAND.get(specialty, 1.0)
+    if hour <= 11:
+        p *= 1.3                      # mornings fill up first
+    elif hour >= 15:
+        p *= 0.75                     # late afternoons are quieter
+    if day.weekday() == 0:
+        p *= 1.25                     # Mondays are busiest
+    elif day.weekday() == 4:
+        p *= 0.85                     # Fridays are quieter
+    p *= 0.75 + 0.5 * (rating - 3.2) / 1.8   # higher-rated doctors get booked more
+    if days_ahead < 3:
+        p *= 1.3                      # the next few days are fuller than later weeks
+    return min(p, 0.9)
+
 
 def load_disease_cases():
     """Map each disease to the symptom lists of its cases in the cleaned dataset."""
@@ -84,10 +109,10 @@ def seed_database(specialties, days=14, seed=42):
                 if day.weekday() >= 5:      # skip Saturday and Sunday
                     continue
                 for hour in range(9, 17):   # hourly slots, 9 AM to 4 PM
-                    slot = Slot(doctor_id=doctor.id, start_time=day.replace(hour=hour),
-                                is_booked=random.random() < 0.3)   # ~30% already taken
+                    booked = random.random() < booking_probability(specialty, day, hour, doctor.rating, d)
+                    slot = Slot(doctor_id=doctor.id, start_time=day.replace(hour=hour), is_booked=booked)
                     db.session.add(slot)
-                    if slot.is_booked:
+                    if booked:
                         disease = random.choice(bookable[specialty])
                         add_fake_appointment(fake, slot, disease, cases, working_day, now)
                 working_day += 1
