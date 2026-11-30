@@ -10,9 +10,23 @@ from flask import Flask, render_template, request
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.append(str(BASE_DIR))
 from src.triage import triage  # noqa: E402
-
+from src.specialties import ALL_SPECIALTIES  # noqa: E402
+from models import db, Doctor, Slot  # noqa: E402
+from seed import seed_database  # noqa: E402
 app = Flask(__name__)
+# Database: a single SQLite file in the /instance folder
+(BASE_DIR / "instance").mkdir(exist_ok=True)
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{(BASE_DIR / 'instance' / 'careroute.db').as_posix()}"
+db.init_app(app)
 
+
+@app.cli.command("seed-db")
+def seed_db_command():
+    """Reset the database with synthetic doctors and slots."""
+    seed_database(ALL_SPECIALTIES)
+    print(f"Created {Doctor.query.count()} doctors and {Slot.query.count()} slots.")
+    for specialty in ALL_SPECIALTIES:
+        print(f"  {specialty}: {Doctor.query.filter_by(specialty=specialty).count()} doctors")
 # Load the model and reference data once, when the app starts
 model = joblib.load(BASE_DIR / "models" / "disease_model.pkl")
 symptom_list = joblib.load(BASE_DIR / "models" / "symptom_list.pkl")
