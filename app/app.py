@@ -1,6 +1,7 @@
 import os
 import sys
 from datetime import datetime, timedelta
+from functools import wraps
 from pathlib import Path
 
 import joblib
@@ -17,7 +18,7 @@ from src.triage import triage  # noqa: E402
 from src.specialties import ALL_SPECIALTIES, get_specialty  # noqa: E402
 from src.recommender import rank_doctors  # noqa: E402
 from models import db, Doctor, Slot, Appointment  # noqa: E402
-from seed import seed_database  # noqa: E402
+from seed import seed_database, DEMO_PASSWORD  # noqa: E402
 
 app = Flask(__name__)
 
@@ -32,11 +33,14 @@ db.init_app(app)
 
 @app.cli.command("seed-db")
 def seed_db_command():
-    """Reset the database with synthetic doctors and slots."""
+    """Reset the database with synthetic doctors, slots, and appointments."""
     seed_database(ALL_SPECIALTIES)
-    print(f"Created {Doctor.query.count()} doctors and {Slot.query.count()} slots.")
+    print(f"Created {Doctor.query.count()} doctors, {Slot.query.count()} slots, "
+          f"and {Appointment.query.count()} appointments.")
     for specialty in ALL_SPECIALTIES:
         print(f"  {specialty}: {Doctor.query.filter_by(specialty=specialty).count()} doctors")
+    demo = Doctor.query.filter_by(specialty="General Physician").first()
+    print(f"\nDemo login: {demo.email} / {DEMO_PASSWORD}  ({demo.name})")
 
 
 # Load the model and reference data once, when the app starts
@@ -114,6 +118,18 @@ def recommend_doctors(specialty, level, top_n=3, slots_per_doctor=6):
     ranked = [c for c in rank_doctors(candidates, overall_mean) if c["free_slots"] > 0]
     return ranked[:top_n]
 
+
+def doctor_required(view):
+    """Send visitors to the login page unless a doctor is logged in."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if "doctor_id" not in session:
+            return redirect(url_for("doctor_login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+# ---------------- Patient pages ----------------
 
 @app.route("/")
 def home():
@@ -227,6 +243,61 @@ def confirmation():
         return redirect(url_for("home"))
     appointment = db.get_or_404(Appointment, appointment_id)
     return render_template("confirmation.html", appointment=appointment)
+
+
+# ---------------- Doctor pages ----------------
+
+@app.route("/doctor/login", methods=["GET", "POST"])
+def doctor_login():
+    if request.method == "GET":
+        return render_template("doctor_login.html", error=None)
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    doctor = Doctor.query.filter_by(email=email).first()
+
+    # Same message whether the email or the password is wrong, so attackers can't tell which
+    if not doctor or not doctor.check_password(password):
+        return render_template("doctor_login.html", email=email, error="Invalid email or password.")
+
+    session.clear()   # start a fresh session on login
+    session["doctor_id"] = doctor.id
+    session["previous_login"] = doctor.last_login.isoformat() if doctor.last_login else None
+    doctor.last_login = datetime.now()
+    db.session.commit()
+    return redirect(url_for("doctor_dashboard"))
+
+
+@app.route("/doctor/logout")
+def doctor_logout():
+    session.pop("doctor_id", None)
+    session.pop("previous_login", None)
+    return redirect(url_for("home"))
+
+
+@app.route("/doctor/dashboard")
+@doctor_required
+def doctor_dashboard():
+    doctor = db.get_or_404(Doctor, session["doctor_id"])
+    now = datetime.now()
+
+    # Only this doctor's appointments, and only upcoming ones
+    appointments = (Appointment.query
+                    .join(Slot)
+                    .filter(Slot.doctor_id == doctor.id, Slot.start_time >= now)
+                    .order_by(Slot.start_time)
+                    .all())
+
+    urgent = [a for a in appointments if a.severity == "Urgent"]
+    routine = [a for a in appointments if a.severity != "Urgent"]
+
+    previous = session.get("previous_login")
+    previous_login = datetime.fromisoformat(previous) if previous else None
+    new_ids = {a.id for a in appointments if previous_login and a.created_at > previous_login}
+
+    stats = {"total": len(appointments), "urgent": len(urgent), "new": len(new_ids)}
+    return render_template("dashboard.html", doctor=doctor, urgent=urgent, routine=routine,
+                           new_ids=new_ids, stats=stats)
 
 
 if __name__ == "__main__":

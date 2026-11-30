@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | CareRoute{% endblock %}
+
+{% block content %}
+<h1>Welcome, {{ doctor.name }}</h1>
+<p class="subtitle">{{ doctor.specialty }} · Your upcoming appointments</p>
+
+<div class="stats">
+    <div class="card stat"><span class="stat-number">{{ stats.total }}</span>Upcoming</div>
+    <div class="card stat"><span class="stat-number urgent-text">{{ stats.urgent }}</span>Urgent</div>
+    <div class="card stat"><span class="stat-number">{{ stats.new }}</span>New since last login</div>
+</div>
+
+{% for title, group in [("Urgent", urgent), ("Routine", routine)] %}
+<h2 class="section-title">{{ title }} ({{ group|length }})</h2>
+{% if group %}
+<div class="card table-wrap">
+    <table class="appt-table">
+        <thead>
+            <tr>
+                <th>Date and time</th>
+                <th>Patient</th>
+                <th>Symptoms</th>
+                <th>Possible condition</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in group %}
+            <tr>
+                <td>
+                    {{ a.slot.start_time.strftime('%a %b %d, %I:%M %p') }}
+                    {% if a.id in new_ids %}<span class="badge">New</span>{% endif %}
+                </td>
+                <td>{{ a.patient_name }}<br><span class="muted">{{ a.patient_email }}</span></td>
+                <td>{{ a.symptoms }}</td>
+                <td>{{ a.predicted_condition or "Not determined" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="muted">No {{ title|lower }} appointments.</p>
+{% endif %}
+{% endfor %}
+{% endblock %}
