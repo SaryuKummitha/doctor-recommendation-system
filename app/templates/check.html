@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Check symptoms | CareRoute{% endblock %}
+
+{% block content %}
+<h1>What symptoms do you have?</h1>
+<p class="subtitle">Select at least three. The more symptoms you choose, the more reliable the result.</p>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('check') }}">
+    <input type="text" id="search" class="search" placeholder="Search symptoms, e.g. fever">
+    <p class="selected-count"><span id="count">{{ selected|length }}</span> selected</p>
+
+    <div class="symptom-grid">
+        {% for value, label in options %}
+        <label class="symptom">
+            <input type="checkbox" name="symptoms" value="{{ value }}"
+                   {% if value in selected %}checked{% endif %}>
+            {{ label }}
+        </label>
+        {% endfor %}
+    </div>
+
+    <button type="submit" class="btn">See my results</button>
+</form>
+
+<script>
+    const search = document.getElementById("search");
+    const items = document.querySelectorAll(".symptom");
+    const count = document.getElementById("count");
+
+    // Filter the list as the user types
+    search.addEventListener("input", () => {
+        const q = search.value.toLowerCase();
+        items.forEach(item => {
+            item.style.display = item.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+    });
+
+    // Pressing Enter in the search box shouldn't submit the form
+    search.addEventListener("keydown", e => {
+        if (e.key === "Enter") e.preventDefault();
+    });
+
+    // Update the "selected" counter
+    document.querySelectorAll(".symptom input").forEach(box => {
+        box.addEventListener("change", () => {
+            count.textContent = document.querySelectorAll(".symptom input:checked").length;
+        });
+    });
+</script>
+{% endblock %}

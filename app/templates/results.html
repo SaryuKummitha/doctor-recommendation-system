@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Your results | CareRoute{% endblock %}
+
+{% block content %}
+<h1>Your results</h1>
+<p class="subtitle">Based on: {{ symptoms|join(", ") }}</p>
+
+<div class="level-box level-{{ result.level|lower }}">
+    <h2>{{ result.level }}</h2>
+    <p class="window">{{ result.booking_window }}</p>
+    {% if result.reasons %}
+    <ul>
+        {% for reason in result.reasons %}
+        <li>{{ reason|replace("_", " ") }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</div>
+
+{% if result.level == "Emergency" %}
+<div class="alert alert-error">
+    <strong>Do not wait for an appointment.</strong> Call 911 or go to the nearest emergency room now.
+</div>
+{% else %}
+<div class="card">
+    {% if low_confidence %}
+        <h3>No confident match</h3>
+        <p>Your symptoms don't clearly point to one condition. Adding more symptoms may help,
+           or a general physician can assess you in person.</p>
+    {% else %}
+        <h3>Possible conditions</h3>
+        {% for disease, prob in predictions %}
+        <div class="prediction">
+            <div class="prediction-label"><span>{{ disease }}</span><span>{{ prob }}%</span></div>
+            <div class="bar"><div class="bar-fill" style="width: {{ prob }}%"></div></div>
+        </div>
+        {% endfor %}
+
+        {% if description %}
+        <h4>About {{ top_disease }}</h4>
+        <p>{{ description }}</p>
+        {% endif %}
+
+        {% if precautions %}
+        <h4>General precautions</h4>
+        <ul>
+            {% for p in precautions %}<li>{{ p }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+    {% endif %}
+</div>
+{% endif %}
+
+<p class="note">These results are an estimate, not a diagnosis. A doctor will confirm during your appointment.</p>
+<a href="{{ url_for('check') }}" class="btn btn-outline">Start over</a>
+{% endblock %}
