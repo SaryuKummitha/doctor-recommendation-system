@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Booking confirmed | CareRoute{% endblock %}
+
+{% block content %}
+<div class="level-box level-routine">
+    <h2>Your appointment is booked</h2>
+    <p class="window">Reference #{{ appointment.id }}</p>
+</div>
+
+<div class="card spaced">
+    <p><strong>Patient:</strong> {{ appointment.patient_name }}</p>
+    <p><strong>Doctor:</strong> {{ appointment.slot.doctor.name }} ({{ appointment.slot.doctor.specialty }})</p>
+    <p><strong>Time:</strong> {{ appointment.slot.start_time.strftime('%A, %B %d at %I:%M %p') }}</p>
+    <p><strong>Urgency:</strong> {{ appointment.severity }}</p>
+    <p><strong>Symptoms:</strong> {{ appointment.symptoms }}</p>
+</div>
+
+<p class="note">If your symptoms get worse before your appointment, seek emergency care or call 911.</p>
+<a href="{{ url_for('home') }}" class="btn">Back to home</a>
+{% endblock %}

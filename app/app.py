@@ -1,19 +1,29 @@
+import os
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
-from flask import Flask, render_template, request
+from flask import Flask, redirect, render_template, request, session, url_for
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 # Project folder (one level above /app), so files load no matter where you run from
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.append(str(BASE_DIR))
 from src.triage import triage  # noqa: E402
-from src.specialties import ALL_SPECIALTIES  # noqa: E402
-from models import db, Doctor, Slot  # noqa: E402
+from src.specialties import ALL_SPECIALTIES, get_specialty  # noqa: E402
+from src.recommender import rank_doctors  # noqa: E402
+from models import db, Doctor, Slot, Appointment  # noqa: E402
 from seed import seed_database  # noqa: E402
+
 app = Flask(__name__)
+
+# Signs the session cookie. Use a real secret (environment variable) before deploying anywhere.
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")
+
 # Database: a single SQLite file in the /instance folder
 (BASE_DIR / "instance").mkdir(exist_ok=True)
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{(BASE_DIR / 'instance' / 'careroute.db').as_posix()}"
@@ -27,6 +37,8 @@ def seed_db_command():
     print(f"Created {Doctor.query.count()} doctors and {Slot.query.count()} slots.")
     for specialty in ALL_SPECIALTIES:
         print(f"  {specialty}: {Doctor.query.filter_by(specialty=specialty).count()} doctors")
+
+
 # Load the model and reference data once, when the app starts
 model = joblib.load(BASE_DIR / "models" / "disease_model.pkl")
 symptom_list = joblib.load(BASE_DIR / "models" / "symptom_list.pkl")
@@ -37,6 +49,7 @@ precautions_df = (pd.read_csv(BASE_DIR / "data" / "processed" / "disease_precaut
 
 MIN_SYMPTOMS = 3
 LOW_CONFIDENCE = 40.0
+WINDOW_WORKING_DAYS = {"Urgent": 2, "Routine": 10}   # 10 working days = 2 weeks
 
 
 def pretty(name):
@@ -62,6 +75,44 @@ def get_precautions(disease):
         return []
     row = precautions_df.loc[disease]
     return [str(p).strip().capitalize() for p in row.values if pd.notna(p) and str(p).strip()]
+
+
+def booking_window_end(level):
+    """End of the booking window, counted in working days starting tomorrow."""
+    day = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    remaining = WINDOW_WORKING_DAYS[level]
+    while remaining > 0:
+        day += timedelta(days=1)
+        if day.weekday() < 5:
+            remaining -= 1
+    return day + timedelta(days=1)   # include the whole last day
+
+
+def recommend_doctors(specialty, level, top_n=3, slots_per_doctor=6):
+    now = datetime.now()
+    window_end = booking_window_end(level)
+    overall_mean = db.session.query(func.avg(Doctor.rating)).scalar() or 4.0
+
+    candidates = []
+    for doc in Doctor.query.filter_by(specialty=specialty).all():
+        free = (Slot.query
+                .filter(Slot.doctor_id == doc.id,
+                        Slot.is_booked.is_(False),
+                        Slot.start_time > now,
+                        Slot.start_time < window_end)
+                .order_by(Slot.start_time)
+                .all())
+        candidates.append({
+            "doctor": doc,
+            "rating": doc.rating,
+            "review_count": doc.review_count,
+            "experience_years": doc.experience_years,
+            "free_slots": len(free),
+            "slots": free[:slots_per_doctor],
+        })
+
+    ranked = [c for c in rank_doctors(candidates, overall_mean) if c["free_slots"] > 0]
+    return ranked[:top_n]
 
 
 @app.route("/")
@@ -95,6 +146,17 @@ def check():
             for r in result["reasons"]
         ]
 
+    specialty = get_specialty(top_disease, low_confidence)
+    doctors = [] if result["level"] == "Emergency" else recommend_doctors(specialty, result["level"])
+
+    # Remember the assessment so the booking page knows what it's for
+    session["assessment"] = {
+        "symptoms": [pretty(s) for s in selected],
+        "level": result["level"],
+        "condition": None if low_confidence else top_disease,
+        "specialty": specialty,
+    }
+
     return render_template(
         "results.html",
         symptoms=[pretty(s) for s in selected],
@@ -104,7 +166,67 @@ def check():
         top_disease=top_disease,
         description=descriptions.get(top_disease, ""),
         precautions=get_precautions(top_disease),
+        specialty=specialty,
+        doctors=doctors,
     )
+
+
+@app.route("/book/<int:slot_id>", methods=["GET", "POST"])
+def book(slot_id):
+    assessment = session.get("assessment")
+    if not assessment or assessment["level"] == "Emergency":
+        return redirect(url_for("check"))
+
+    slot = db.get_or_404(Slot, slot_id)
+
+    # Only allow slots that match this patient's specialty and urgency window
+    if (slot.doctor.specialty != assessment["specialty"]
+            or slot.start_time >= booking_window_end(assessment["level"])):
+        return redirect(url_for("check"))
+
+    if slot.is_booked or slot.start_time <= datetime.now():
+        return render_template("book.html", slot=slot, assessment=assessment, unavailable=True,
+                               error="Sorry, this slot is no longer available. Please go back and choose another.")
+
+    if request.method == "GET":
+        return render_template("book.html", slot=slot, assessment=assessment)
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip()
+    if not name or "@" not in email:
+        return render_template("book.html", slot=slot, assessment=assessment, name=name, email=email,
+                               error="Please enter your name and a valid email address.")
+
+    slot.is_booked = True
+    appointment = Appointment(
+        slot_id=slot.id,
+        patient_name=name,
+        patient_email=email,
+        symptoms=", ".join(assessment["symptoms"]),
+        severity=assessment["level"],
+        predicted_condition=assessment["condition"],
+    )
+    db.session.add(appointment)
+
+    try:
+        db.session.commit()
+    except IntegrityError:   # someone else booked this slot a moment earlier
+        db.session.rollback()
+        return render_template("book.html", slot=slot, assessment=assessment, unavailable=True,
+                               error="Sorry, this slot was just booked by someone else. Please choose another.")
+
+    session["last_appointment_id"] = appointment.id
+    return redirect(url_for("confirmation"))
+
+
+@app.route("/confirmation")
+def confirmation():
+    # Read the id from the session, not the URL, so people can't view others' bookings
+    appointment_id = session.get("last_appointment_id")
+    if appointment_id is None:
+        return redirect(url_for("home"))
+    appointment = db.get_or_404(Appointment, appointment_id)
+    return render_template("confirmation.html", appointment=appointment)
 
 
 if __name__ == "__main__":

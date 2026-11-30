@@ -114,3 +114,35 @@ button.btn { border: none; cursor: pointer; font-size: 1rem; font-family: inheri
 .prediction-label { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .bar { background: #e5e7eb; border-radius: 6px; height: 10px; overflow: hidden; }
 .bar-fill { background: #0f766e; height: 100%; }
+
+/* ---------- Doctor recommendations ---------- */
+.section-title { margin: 36px 0 4px; }
+.doctor-list { display: grid; gap: 16px; }
+.doctor-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.doctor-meta { color: #4b5563; font-size: 0.95rem; }
+.score { text-align: center; font-size: 1.6rem; font-weight: 700; color: #0f766e; line-height: 1.1; }
+.score span { display: block; font-size: 0.75rem; font-weight: 400; color: #6b7280; }
+
+.slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.slot {
+    padding: 8px 12px;
+    border: 1px solid #0f766e;
+    border-radius: 8px;
+    color: #0f766e;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+.slot:hover { background: #0f766e; color: white; }
+
+/* ---------- Booking form ---------- */
+.spaced { margin-bottom: 20px; }
+.spaced p { margin-bottom: 6px; }
+.input {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 1rem;
+    font-family: inherit;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    margin-bottom: 16px;
+}

@@ -50,6 +50,39 @@
         {% endif %}
     {% endif %}
 </div>
+
+<h2 class="section-title">Recommended {{ specialty }}s</h2>
+<p class="subtitle">
+    Ranked by patient ratings, experience, and availability
+    {% if result.level == "Urgent" %}within the next 2 working days{% else %}over the next 2 weeks{% endif %}.
+    Pick a time to book.
+</p>
+
+{% if doctors %}
+<div class="doctor-list">
+    {% for item in doctors %}
+    <div class="card">
+        <div class="doctor-header">
+            <div>
+                <h3>{{ item.doctor.name }}</h3>
+                <p class="doctor-meta">{{ item.doctor.specialty }} · {{ item.doctor.experience_years }} years experience</p>
+                <p class="doctor-meta">★ {{ item.doctor.rating }} ({{ item.doctor.review_count }} reviews)</p>
+            </div>
+            <div class="score">{{ item.score }}<span>match score</span></div>
+        </div>
+        <div class="slots">
+            {% for slot in item.slots %}
+            <a href="{{ url_for('book', slot_id=slot.id) }}" class="slot">
+                {{ slot.start_time.strftime('%a %b %d, %I:%M %p') }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-error">No {{ specialty }} has free slots in this window. Please contact the clinic directly.</div>
+{% endif %}
 {% endif %}
 
 <p class="note">These results are an estimate, not a diagnosis. A doctor will confirm during your appointment.</p>

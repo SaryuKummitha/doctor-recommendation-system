@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Book appointment | CareRoute{% endblock %}
+
+{% block content %}
+<h1>Book your appointment</h1>
+<p class="subtitle">Check the details and enter your contact information.</p>
+
+<div class="card spaced">
+    <p><strong>Doctor:</strong> {{ slot.doctor.name }} ({{ slot.doctor.specialty }})</p>
+    <p><strong>Time:</strong> {{ slot.start_time.strftime('%A, %B %d at %I:%M %p') }}</p>
+    <p><strong>Urgency:</strong> {{ assessment.level }}</p>
+    <p><strong>Symptoms:</strong> {{ assessment.symptoms|join(", ") }}</p>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+{% if not unavailable %}
+<form method="POST" class="card spaced">
+    <label class="field-label" for="name">Full name</label>
+    <input type="text" id="name" name="name" class="input" value="{{ name or '' }}" required>
+
+    <label class="field-label" for="email">Email</label>
+    <input type="email" id="email" name="email" class="input" value="{{ email or '' }}" required>
+
+    <button type="submit" class="btn">Confirm booking</button>
+</form>
+{% endif %}
+
+<a href="javascript:history.back()" class="btn btn-outline">Back</a>
+{% endblock %}
