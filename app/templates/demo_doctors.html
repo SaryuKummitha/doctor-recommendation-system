@@ -1,33 +1,53 @@
 {% extends "base.html" %}
 
 {% block title %}Demo logins | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
 
 {% block content %}
-<h1>Demo doctor logins</h1>
-<p class="subtitle">
-    For demonstrations only. Every demo doctor uses the password <strong>{{ password }}</strong>.
-</p>
+<div class="wrap">
+    <h1>Demo doctor logins</h1>
+    <p class="section-lead">For demonstrations only. Every demo doctor uses the password <code>{{ password }}</code>.</p>
 
-<div class="card table-wrap">
-    <table class="appt-table">
-        <thead>
-            <tr>
-                <th>Specialty</th>
-                <th>Doctor</th>
-                <th>Email</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for d in doctors %}
-            <tr>
-                <td>{{ d.specialty }}</td>
-                <td>{{ d.name }}</td>
-                <td class="muted">{{ d.email }}</td>
-                <td><a href="{{ url_for('doctor_login', email=d.email) }}" class="slot">Log in</a></td>
-            </tr>
+    <label for="demo-search" class="visually-hidden">Filter doctors</label>
+    <div class="search-box demo-search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="demo-search" type="search" placeholder="Filter by name or specialty">
+    </div>
+
+    {% for specialty, docs in doctors|groupby("specialty") %}
+    <section class="demo-group" data-group>
+        <h2 class="block-title">{{ specialty }}</h2>
+        <div class="demo-grid">
+            {% for d in docs %}
+            {% set parts = d.name.replace("Dr.", "").split() %}
+            <div class="demo-card" data-search="{{ (d.name ~ ' ' ~ d.specialty)|lower }}">
+                <span class="avatar">{{ parts[0][0] }}{{ parts[-1][0] }}</span>
+                <div class="grow">
+                    <p class="doc-name">{{ d.name }}</p>
+                    <p class="muted">{{ d.email }}</p>
+                </div>
+                <a href="{{ url_for('doctor_login', email=d.email) }}" class="btn btn-sm">Log in</a>
+            </div>
             {% endfor %}
-        </tbody>
-    </table>
+        </div>
+    </section>
+    {% endfor %}
 </div>
+
+<script>
+    // Hide cards (and empty groups) that don't match the filter text
+    const input = document.getElementById("demo-search");
+    input.addEventListener("input", () => {
+        const q = input.value.toLowerCase();
+        document.querySelectorAll("[data-group]").forEach((group) => {
+            let visible = 0;
+            group.querySelectorAll("[data-search]").forEach((card) => {
+                const match = card.dataset.search.includes(q);
+                card.hidden = !match;
+                if (match) visible++;
+            });
+            group.hidden = visible === 0;
+        });
+    });
+</script>
 {% endblock %}

@@ -1,24 +1,49 @@
 {% extends "base.html" %}
 
 {% block title %}Doctor login | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
 
 {% block content %}
-<div class="login-card">
-    <h1>Doctor login</h1>
-    <p class="subtitle">Sign in to see your upcoming appointments.</p>
+<div class="wrap">
+    <div class="auth-layout">
+        <div class="auth-panel">
+            <span class="icon-box icon-box-light">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a5 5 0 0 0 10 0v-2M20 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+            </span>
+            <h1>CareRoute for doctors</h1>
+            <p>See every upcoming appointment in one place, with urgent cases first.</p>
+            <ul class="auth-points">
+                <li>Urgent patients are listed at the top</li>
+                <li>New bookings are flagged since your last login</li>
+                <li>Symptoms and possible conditions before each visit</li>
+            </ul>
+        </div>
 
-    {% if error %}
-    <div class="alert alert-error">{{ error }}</div>
-    {% endif %}
+        <div class="auth-form">
+            <h2>Sign in</h2>
+            <p class="muted">Use your CareRoute doctor account.</p>
 
-    <form method="POST" class="card">
-        <label class="field-label" for="email">Email</label>
-        <input type="email" id="email" name="email" class="input" value="{{ email or '' }}" required>
+            {% if error %}
+            <div class="alert alert-error" role="alert">{{ error }}</div>
+            {% endif %}
 
-        <label class="field-label" for="password">Password</label>
-        <input type="password" id="password" name="password" class="input" required>
+            <form method="POST">
+                <label class="field-label" for="email">Email</label>
+                <input type="email" id="email" name="email" class="input" autocomplete="username" value="{{ email or '' }}" required>
 
-        <button type="submit" class="btn">Log in</button>
-    </form>
+                <label class="field-label" for="password">Password</label>
+                <input type="password" id="password" name="password" class="input" autocomplete="current-password" required>
+
+                <button type="submit" class="btn btn-lg full-width">Log in</button>
+            </form>
+
+            {% if demo_mode %}
+            <div class="demo-hint">
+                <strong>Demo:</strong> every demo doctor uses the password <code>doctor123</code>.
+                <a href="{{ url_for('demo_doctors') }}">Pick a doctor to log in as →</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
 </div>
 {% endblock %}

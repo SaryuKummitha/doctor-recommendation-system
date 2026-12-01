@@ -1,20 +1,38 @@
 {% extends "base.html" %}
 
 {% block title %}Admin login | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
 
 {% block content %}
-<div class="login-card">
-    <h1>Admin login</h1>
-    <p class="subtitle">Sign in to view the analytics dashboard.</p>
+<div class="wrap">
+    <div class="auth-layout">
+        <div class="auth-panel">
+            <span class="icon-box icon-box-light">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+            </span>
+            <h1>CareRoute analytics</h1>
+            <p>Booking demand, capacity and model insights across every doctor.</p>
+            <ul class="auth-points">
+                <li>Demand and urgency mix by specialty</li>
+                <li>Busiest days and times</li>
+                <li>How full each doctor's schedule is</li>
+            </ul>
+        </div>
 
-    {% if error %}
-    <div class="alert alert-error">{{ error }}</div>
-    {% endif %}
+        <div class="auth-form">
+            <h2>Admin sign in</h2>
+            <p class="muted">Enter the admin password to continue.</p>
 
-    <form method="POST" class="card">
-        <label class="field-label" for="password">Admin password</label>
-        <input type="password" id="password" name="password" class="input" required>
-        <button type="submit" class="btn">Log in</button>
-    </form>
+            {% if error %}
+            <div class="alert alert-error" role="alert">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST">
+                <label class="field-label" for="password">Admin password</label>
+                <input type="password" id="password" name="password" class="input" autocomplete="current-password" required>
+                <button type="submit" class="btn btn-lg full-width">Log in</button>
+            </form>
+        </div>
+    </div>
 </div>
 {% endblock %}
