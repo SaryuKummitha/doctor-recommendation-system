@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Project folder (one level above /app), so files load no matter where you run from
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,8 +27,15 @@ from admin import admin_bp  # noqa: E402
 
 app = Flask(__name__)
 
+# Production: Render handles HTTPS in front of the app, so trust its forwarded headers
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
 # Signs the session cookie. Use a real secret (environment variable) before deploying anywhere.
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")
+
+# Production: only send the session cookie over HTTPS (Render sets the RENDER variable)
+if os.environ.get("RENDER"):
+    app.config["SESSION_COOKIE_SECURE"] = True
 
 # Demo mode shows doctor logins for presentations. Never turn this on for a real site.
 DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
@@ -452,6 +460,36 @@ def demo_doctors():
         abort(404)   # behave as if the page doesn't exist
     doctors = Doctor.query.order_by(Doctor.specialty, Doctor.name).all()
     return render_template("demo_doctors.html", doctors=doctors, password=DEMO_PASSWORD)
+
+
+# ---------------- Error pages ----------------
+
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template("error.html", code=404, title="Page not found",
+                           message="The page you're looking for doesn't exist or has moved."), 404
+
+
+@app.errorhandler(500)
+def server_error(error):
+    return render_template("error.html", code=500, title="Something went wrong",
+                           message="We hit an unexpected problem. Please try again in a moment."), 500
+
+
+# ---------------- Startup: fresh demo data on the server ----------------
+
+def ensure_fresh_data():
+    """Build demo data if the database is empty or fewer than 7 days of slots remain."""
+    with app.app_context():
+        db.create_all()
+        latest = db.session.query(func.max(Slot.start_time)).scalar()
+        if latest is None or latest < datetime.now() + timedelta(days=7):
+            seed_database(ALL_SPECIALTIES)
+            app.logger.warning("Demo data seeded on startup.")
+
+
+if os.environ.get("AUTO_SEED") == "1":
+    ensure_fresh_data()
 
 
 if __name__ == "__main__":

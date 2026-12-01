@@ -503,3 +503,6 @@ code { background: var(--teal-soft); color: var(--teal-dark); padding: 2px 6px; 
     .auth-panel, .auth-form { padding: 32px 24px; }
     .dash-header h1 { font-size: 1.5rem; }
 }
+/* ================= Error pages ================= */
+.error-page { text-align: center; padding-top: 80px; padding-bottom: 120px; }
+.error-code { font-family: var(--font-head); font-size: 6rem; font-weight: 800; color: var(--teal-mid); line-height: 1; margin-bottom: 8px; }

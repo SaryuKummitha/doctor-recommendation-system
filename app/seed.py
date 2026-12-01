@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 from faker import Faker
+from werkzeug.security import generate_password_hash
 
 from models import Appointment, Doctor, Slot, db
 from src.specialties import DISEASE_SPECIALTY
@@ -76,6 +77,8 @@ def seed_database(specialties, days=14, seed=42):
     db.create_all()
 
     cases = load_disease_cases()
+    demo_hash = generate_password_hash(DEMO_PASSWORD)   # hash once, reuse for every demo doctor
+
     # Diseases each specialty treats, excluding emergencies (those patients don't book)
     bookable = {}
     for disease, specialty in DISEASE_SPECIALTY.items():
@@ -99,7 +102,7 @@ def seed_database(specialties, days=14, seed=42):
                 rating=round(random.uniform(3.2, 5.0), 1),
                 review_count=random.randint(5, 400),
             )
-            doctor.set_password(DEMO_PASSWORD)
+            doctor.password_hash = demo_hash
             db.session.add(doctor)
             db.session.flush()   # gives the doctor an id so slots can link to it
 
@@ -113,8 +116,8 @@ def seed_database(specialties, days=14, seed=42):
                     slot = Slot(doctor_id=doctor.id, start_time=day.replace(hour=hour), is_booked=booked)
                     db.session.add(slot)
                     if booked:
-                        disease = random.choice(bookable[specialty])
-                        add_fake_appointment(fake, slot, disease, cases, working_day, now)
+                        add_fake_appointment(fake, slot, disease=random.choice(bookable[specialty]),
+                                             cases=cases, working_day=working_day, now=now)
                 working_day += 1
 
     db.session.commit()

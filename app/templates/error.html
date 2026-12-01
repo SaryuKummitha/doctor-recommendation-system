@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
+
+{% block content %}
+<div class="wrap error-page">
+    <p class="error-code">{{ code }}</p>
+    <h1>{{ title }}</h1>
+    <p class="section-lead">{{ message }}</p>
+    <div class="button-row centered">
+        <a href="{{ url_for('home') }}" class="btn btn-lg">Back to home</a>
+        <a href="{{ url_for('doctors') }}" class="btn btn-lg btn-outline">Find a doctor</a>
+    </div>
+</div>
+{% endblock %}
