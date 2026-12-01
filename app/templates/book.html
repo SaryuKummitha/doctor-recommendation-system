@@ -1,33 +1,71 @@
 {% extends "base.html" %}
 
 {% block title %}Book appointment | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
 
 {% block content %}
-<h1>Book your appointment</h1>
-<p class="subtitle">Check the details and enter your contact information.</p>
+<div class="wrap">
+    {% set step = 3 %}{% include "_steps.html" %}
+    {% set parts = slot.doctor.name.replace("Dr.", "").split() %}
 
-<div class="card spaced">
-    <p><strong>Doctor:</strong> {{ slot.doctor.name }} ({{ slot.doctor.specialty }})</p>
-    <p><strong>Time:</strong> {{ slot.start_time.strftime('%A, %B %d at %I:%M %p') }}</p>
-    <p><strong>Urgency:</strong> {{ assessment.level }}</p>
-    <p><strong>Symptoms:</strong> {{ assessment.symptoms|join(", ") }}</p>
+    <div class="two-col">
+        <div class="col-main">
+            <h1>Book your appointment</h1>
+            <p class="section-lead">Check the details and enter your contact information.</p>
+
+            {% if error %}
+            <div class="alert alert-error" role="alert">{{ error }}</div>
+            {% endif %}
+
+            {% if not unavailable %}
+            <form method="POST" class="card form-card" id="book-form">
+                <label class="field-label" for="name">Full name</label>
+                <input type="text" id="name" name="name" class="input" autocomplete="name" required
+                       value="{{ name or ('Demo Patient' if demo_mode else '') }}">
+
+                <label class="field-label" for="email">Email</label>
+                <input type="email" id="email" name="email" class="input" autocomplete="email" required
+                       value="{{ email or ('patient@example.com' if demo_mode else '') }}">
+                <p class="field-hint">We'll send your confirmation here. It won't include your symptoms.</p>
+
+                <button type="submit" class="btn btn-lg full-width" id="confirm-btn">Confirm booking</button>
+            </form>
+            {% else %}
+            <a href="javascript:history.back()" class="btn btn-outline">← Choose another time</a>
+            {% endif %}
+        </div>
+
+        <aside class="col-side">
+            <div class="card summary-card">
+                <p class="eyebrow">Appointment summary</p>
+                <div class="summary-doctor">
+                    <span class="avatar avatar-lg">{{ parts[0][0] }}{{ parts[-1][0] }}</span>
+                    <div>
+                        <p class="doc-name">{{ slot.doctor.name }}</p>
+                        <p class="doc-specialty">{{ slot.doctor.specialty }}</p>
+                    </div>
+                </div>
+                <dl class="summary-list">
+                    <div><dt>Date</dt><dd>{{ slot.start_time.strftime('%A, %B %d') }}</dd></div>
+                    <div><dt>Time</dt><dd>{{ slot.start_time.strftime('%I:%M %p').lstrip('0') }}</dd></div>
+                    <div><dt>Urgency</dt><dd><span class="level-pill level-pill-{{ assessment.level|lower }}">{{ assessment.level }}</span></dd></div>
+                    <div><dt>Symptoms</dt><dd>{{ assessment.symptoms|join(", ") if assessment.symptoms else "Booked from the doctor's profile" }}</dd></div>
+                </dl>
+            </div>
+            <div class="card notice">
+                <p>If your symptoms get worse before your appointment, seek emergency care or call 911.</p>
+            </div>
+        </aside>
+    </div>
 </div>
 
-{% if error %}
-<div class="alert alert-error">{{ error }}</div>
-{% endif %}
-
-{% if not unavailable %}
-<form method="POST" class="card spaced">
-    <label class="field-label" for="name">Full name</label>
-    <input type="text" id="name" name="name" class="input" value="{{ name or '' }}" required>
-
-    <label class="field-label" for="email">Email</label>
-    <input type="email" id="email" name="email" class="input" value="{{ email or '' }}" required>
-
-    <button type="submit" class="btn">Confirm booking</button>
-</form>
-{% endif %}
-
-<a href="javascript:history.back()" class="btn btn-outline">Back</a>
+<script>
+    const form = document.getElementById("book-form");
+    if (form) {
+        form.addEventListener("submit", () => {
+            const btn = document.getElementById("confirm-btn");
+            btn.textContent = "Booking…";
+        });
+    }
+</script>
 {% endblock %}

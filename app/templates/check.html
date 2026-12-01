@@ -1,47 +1,99 @@
 {% extends "base.html" %}
 
 {% block title %}Check symptoms | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
 
 {% block head %}
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
-<h1>What symptoms do you have?</h1>
-<p class="subtitle">Select at least three. The more symptoms you choose, the more reliable the result.</p>
+<div class="wrap">
+    {% set step = 1 %}{% include "_steps.html" %}
 
-{% if error %}
-<div class="alert alert-error">{{ error }}</div>
-{% endif %}
+    <div class="two-col">
+        <div class="col-main">
+            <h1>What symptoms do you have?</h1>
+            <p class="section-lead">Select at least three. The more symptoms you choose, the more reliable the result.</p>
 
-<form method="POST" action="{{ url_for('check') }}" class="symptom-form">
-    <label for="symptoms" class="field-label">Your symptoms</label>
-    <select id="symptoms" name="symptoms" multiple placeholder="Start typing, e.g. fever">
-        {% for value, label in options %}
-        <option value="{{ value }}" {% if value in selected %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-    </select>
+            {% if error %}
+            <div class="alert alert-error" role="alert">{{ error }}</div>
+            {% endif %}
 
-    <p class="selected-count"><span id="count">{{ selected|length }}</span> selected (minimum 3)</p>
+            <form method="POST" action="{{ url_for('check') }}" class="card form-card" id="symptom-form">
+                <label for="symptoms" class="field-label">Your symptoms</label>
+                <select id="symptoms" name="symptoms" multiple placeholder="Start typing, e.g. fever">
+                    {% for value, label in options %}
+                    <option value="{{ value }}" {% if value in selected %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <p class="selected-count"><span id="count">{{ selected|length }}</span> selected (minimum 3)</p>
 
-    <button type="submit" class="btn">See my results</button>
-</form>
+                <p class="eyebrow">Common symptoms</p>
+                <div class="quick-add">
+                    {% for value, label in [("high_fever", "High fever"), ("headache", "Headache"), ("vomiting", "Vomiting"),
+                                            ("fatigue", "Fatigue"), ("cough", "Cough"), ("nausea", "Nausea"),
+                                            ("skin_rash", "Skin rash"), ("chest_pain", "Chest pain")] %}
+                    <button type="button" class="quick-chip" data-add="{{ value }}">+ {{ label }}</button>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-lg full-width" id="submit-btn">See my results</button>
+            </form>
+        </div>
+
+        <aside class="col-side">
+            <div class="card notice-danger">
+                <h2 class="card-title">Is it an emergency?</h2>
+                <p>If you have chest pain, trouble breathing, sudden weakness on one side, or slurred speech, <strong>call 911 now</strong>. Don't use this checker.</p>
+            </div>
+            <div class="card">
+                <h2 class="card-title">Tips for a better result</h2>
+                <ul class="tick-list">
+                    <li>Add every symptom you have, not just the worst one</li>
+                    <li>Three or more symptoms give much more reliable results</li>
+                    <li>Results are an estimate. A doctor will confirm.</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
+    const MIN = 3;
     const count = document.getElementById("count");
+    const btn = document.getElementById("submit-btn");
 
-        new TomSelect("#symptoms", {
+    const ts = new TomSelect("#symptoms", {
         plugins: ["remove_button"],
         maxOptions: null,
         closeAfterSelect: false,
         onItemAdd: function () {
-            this.setTextboxValue("");   // clear the typed search text
-            this.refreshOptions();      // show the full list again
+            this.setTextboxValue("");
+            this.refreshOptions();
         },
-        onChange: function () {
-            count.textContent = this.items.length;
-        }
+        onChange: update,
+    });
+
+    // Update the counter and the button label as symptoms are added or removed
+    function update() {
+        const n = ts.items.length;
+        const need = Math.max(0, MIN - n);
+        count.textContent = n;
+        btn.disabled = need > 0;
+        btn.textContent = need > 0 ? `Select ${need} more` : "See my results";
+    }
+    update();
+
+    // Quick-add buttons for common symptoms
+    document.querySelectorAll("[data-add]").forEach((b) => {
+        b.addEventListener("click", () => ts.addItem(b.dataset.add));
+    });
+
+    // Show that something is happening after submitting
+    document.getElementById("symptom-form").addEventListener("submit", () => {
+        btn.textContent = "Analysing your symptoms…";
     });
 </script>
 {% endblock %}

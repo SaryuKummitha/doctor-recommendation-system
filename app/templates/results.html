@@ -1,90 +1,141 @@
 {% extends "base.html" %}
 
 {% block title %}Your results | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
 
 {% block content %}
-<h1>Your results</h1>
-<p class="subtitle">Based on: {{ symptoms|join(", ") }}</p>
+<div class="wrap">
+    {% set step = 2 %}{% include "_steps.html" %}
 
-<div class="level-box level-{{ result.level|lower }}">
-    <h2>{{ result.level }}</h2>
-    <p class="window">{{ result.booking_window }}</p>
-    {% if result.reasons %}
-    <ul>
-        {% for reason in result.reasons %}
-        <li>{{ reason|replace("_", " ") }}</li>
-        {% endfor %}
-    </ul>
-    {% endif %}
-</div>
+    <div class="two-col">
+        <div class="col-main">
+            <h1>Your results</h1>
 
-{% if result.level == "Emergency" %}
-<div class="alert alert-error">
-    <strong>Do not wait for an appointment.</strong> Call 911 or go to the nearest emergency room now.
-</div>
-{% else %}
-<div class="card">
-    {% if low_confidence %}
-        <h3>No confident match</h3>
-        <p>Your symptoms don't clearly point to one condition. Adding more symptoms may help,
-           or a general physician can assess you in person.</p>
-    {% else %}
-        <h3>Possible conditions</h3>
-        {% for disease, prob in predictions %}
-        <div class="prediction">
-            <div class="prediction-label"><span>{{ disease }}</span><span>{{ prob }}%</span></div>
-            <div class="bar"><div class="bar-fill" style="width: {{ prob }}%"></div></div>
-        </div>
-        {% endfor %}
-
-        {% if description %}
-        <h4>About {{ top_disease }}</h4>
-        <p>{{ description }}</p>
-        {% endif %}
-
-        {% if precautions %}
-        <h4>General precautions</h4>
-        <ul>
-            {% for p in precautions %}<li>{{ p }}</li>{% endfor %}
-        </ul>
-        {% endif %}
-    {% endif %}
-</div>
-
-<h2 class="section-title">Recommended {{ specialty }}s</h2>
-<p class="subtitle">
-    Ranked by patient ratings, experience, and availability
-    {% if result.level == "Urgent" %}within the next 2 working days{% else %}over the next 2 weeks{% endif %}.
-    Pick a time to book.
-</p>
-
-{% if doctors %}
-<div class="doctor-list">
-    {% for item in doctors %}
-    <div class="card">
-        <div class="doctor-header">
-            <div>
-                <h3>{{ item.doctor.name }}</h3>
-                <p class="doctor-meta">{{ item.doctor.specialty }} · {{ item.doctor.experience_years }} years experience</p>
-                <p class="doctor-meta">★ {{ item.doctor.rating }} ({{ item.doctor.review_count }} reviews)</p>
+            <div class="urgency urgency-{{ result.level|lower }}">
+                <span class="urgency-icon" aria-hidden="true">
+                    {% if result.level == "Emergency" %}
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
+                    {% elif result.level == "Urgent" %}
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
+                    {% else %}
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    {% endif %}
+                </span>
+                <div>
+                    <p class="eyebrow">Urgency level</p>
+                    <p class="urgency-level">{{ result.level }}</p>
+                    <p class="urgency-window">{{ result.booking_window }}</p>
+                    {% if result.reasons %}
+                    <ul class="reasons">
+                        {% for reason in result.reasons %}<li>{{ reason|replace("_", " ") }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
             </div>
-            <div class="score">{{ item.score }}<span>match score</span></div>
-        </div>
-        <div class="slots">
-            {% for slot in item.slots %}
-            <a href="{{ url_for('book', slot_id=slot.id) }}" class="slot">
-                {{ slot.start_time.strftime('%a %b %d, %I:%M %p') }}
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-    {% endfor %}
-</div>
-{% else %}
-<div class="alert alert-error">No {{ specialty }} has free slots in this window. Please contact the clinic directly.</div>
-{% endif %}
-{% endif %}
 
-<p class="note">These results are an estimate, not a diagnosis. A doctor will confirm during your appointment.</p>
-<a href="{{ url_for('check') }}" class="btn btn-outline">Start over</a>
+            {% if result.level == "Emergency" %}
+            <div class="emergency-panel">
+                <h2>Don't wait for an appointment</h2>
+                <p>Your symptoms include warning signs that need immediate care. Call 911 or go to the nearest emergency room now.</p>
+                <a href="tel:911" class="btn btn-lg btn-danger">Call 911</a>
+            </div>
+            {% else %}
+
+            <section class="card">
+                {% if low_confidence %}
+                <h2 class="card-title">No confident match</h2>
+                <p class="muted">Your symptoms don't clearly point to one condition. Adding more symptoms may help, or a general physician can assess you in person.</p>
+                {% else %}
+                <h2 class="card-title">Possible conditions</h2>
+                <div class="predictions">
+                    {% for disease, prob in predictions %}
+                    <div class="prediction {{ 'prediction-top' if loop.first }}">
+                        <div class="prediction-label"><span>{{ disease }}</span><span>{{ prob }}%</span></div>
+                        <div class="bar"><div class="bar-fill" style="width: {{ prob }}%"></div></div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if description or precautions %}
+                <details class="more-info">
+                    <summary>About {{ top_disease }} and general precautions</summary>
+                    {% if description %}<p>{{ description }}</p>{% endif %}
+                    {% if precautions %}
+                    <ul class="tick-list">{% for p in precautions %}<li>{{ p }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </details>
+                {% endif %}
+                {% endif %}
+            </section>
+
+            <section>
+                <div class="section-head compact">
+                    <div>
+                        <h2 class="block-title">Recommended {{ specialty }}s</h2>
+                        <p class="muted">Ranked by patient ratings, experience and availability
+                            {% if result.level == "Urgent" %}in the next 2 working days{% else %}over the next 2 weeks{% endif %}</p>
+                    </div>
+                    <a href="{{ url_for('doctors', specialty=specialty) }}" class="text-link">See all →</a>
+                </div>
+
+                {% if doctors %}
+                <div class="doctor-list">
+                    {% for item in doctors %}
+                    {% set parts = item.doctor.name.replace("Dr.", "").split() %}
+                    <article class="doctor-card">
+                        <div class="doctor-card-head">
+                            <span class="avatar avatar-lg">{{ parts[0][0] }}{{ parts[-1][0] }}</span>
+                            <div class="grow">
+                                <div class="name-row">
+                                    <h3 class="doc-name">{{ item.doctor.name }}</h3>
+                                    {% if loop.first %}<span class="tag">Best match</span>{% endif %}
+                                </div>
+                                <p class="doc-meta">★ <strong>{{ item.doctor.rating }}</strong> ({{ item.doctor.review_count }} reviews) · {{ item.doctor.experience_years }} years experience</p>
+                                <a href="{{ url_for('doctor_profile', doctor_id=item.doctor.id) }}" class="small-link">View profile</a>
+                            </div>
+                            <div class="score">{{ item.score }}<span>match score</span></div>
+                        </div>
+                        <div class="slots">
+                            {% for slot in item.slots %}
+                            <a href="{{ url_for('book', slot_id=slot.id) }}" class="slot">{{ slot.start_time | when }}</a>
+                            {% endfor %}
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <h2>No open slots in this window</h2>
+                    <p>No {{ specialty }} has free appointments right now. Please contact the clinic directly.</p>
+                </div>
+                {% endif %}
+            </section>
+            {% endif %}
+        </div>
+
+        <aside class="col-side">
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Your symptoms</h2>
+                    <a href="{{ url_for('check') }}" class="small-link">Edit</a>
+                </div>
+                <div class="chips">
+                    {% for s in symptoms %}<span class="chip">{{ s }}</span>{% endfor %}
+                </div>
+            </div>
+            {% if result.level != "Emergency" %}
+            <div class="card">
+                <h2 class="card-title">How the match score works</h2>
+                <ul class="tick-list">
+                    <li>60% patient rating, adjusted for review count</li>
+                    <li>20% years of experience</li>
+                    <li>20% free slots in your window</li>
+                </ul>
+            </div>
+            {% endif %}
+            <div class="card notice">
+                <p><strong>This is not a diagnosis.</strong> If your symptoms get worse, seek emergency care or call 911.</p>
+            </div>
+        </aside>
+    </div>
+</div>
 {% endblock %}

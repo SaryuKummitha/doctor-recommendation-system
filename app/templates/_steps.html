@@ -1,0 +1,9 @@
+<ol class="steps" aria-label="Progress">
+    {% for label in ["Symptoms", "Results", "Book"] %}
+    {% set n = loop.index %}
+    <li class="step {{ 'done' if n < step else ('current' if n == step else '') }}" {% if n == step %}aria-current="step"{% endif %}>
+        <span class="step-dot">{% if n < step %}✓{% else %}{{ n }}{% endif %}</span>{{ label }}
+    </li>
+    {% if not loop.last %}<li class="step-line {{ 'done' if n < step }}" aria-hidden="true"></li>{% endif %}
+    {% endfor %}
+</ol>
