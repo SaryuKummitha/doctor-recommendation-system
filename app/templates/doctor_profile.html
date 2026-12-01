@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ doctor.name }} | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
+
+{% block content %}
+<section class="wrap">
+    <a href="{{ url_for('doctors', specialty=doctor.specialty) }}" class="back-link">← All {{ doctor.specialty }}s</a>
+
+    <div class="profile-layout">
+        <div class="profile-main">
+            <div class="card profile-card">
+                <span class="avatar avatar-xl">{{ initials }}</span>
+                <div>
+                    <h1>{{ doctor.name }}</h1>
+                    <p class="doc-specialty">{{ doctor.specialty }}</p>
+                </div>
+            </div>
+
+            <div class="profile-stats">
+                <div class="card stat"><span class="stat-number">★ {{ doctor.rating }}</span>Patient rating</div>
+                <div class="card stat"><span class="stat-number">{{ doctor.review_count }}</span>Reviews</div>
+                <div class="card stat"><span class="stat-number">{{ doctor.experience_years }}</span>Years experience</div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Available appointments</h2>
+                <p class="muted">{{ free_count }} open slots over the next 2 weeks. Pick a time to book.</p>
+
+                {% if days %}
+                {% for day, slots in days %}
+                <div class="day-group">
+                    <h3>{{ day.strftime('%A, %B %d') }}</h3>
+                    <div class="slots">
+                        {% for s in slots %}
+                        <a href="{{ url_for('book_direct', doctor_id=doctor.id, slot_id=s.id) }}" class="slot">{{ s.start_time.strftime('%I:%M %p').lstrip('0') }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="empty-inline">No open slots in the next 2 weeks.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <aside class="profile-side">
+            <div class="card">
+                <h2 class="card-title">Before you book</h2>
+                <p class="muted">Booking from this page is treated as a routine appointment.</p>
+                <p class="muted">If your symptoms feel urgent, use the symptom checker first so we can offer you the soonest slots.</p>
+                <a href="{{ url_for('check') }}" class="btn btn-outline full-width">Check my symptoms</a>
+            </div>
+            <div class="card notice">
+                <p><strong>In an emergency, call 911.</strong> Don't wait for an appointment.</p>
+            </div>
+        </aside>
+    </div>
+</section>
+{% endblock %}

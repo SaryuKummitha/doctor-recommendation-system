@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Find a doctor | CareRoute{% endblock %}
+{% block main_class %}page{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="page-hero-inner">
+        <h1>Find a doctor</h1>
+        <p class="section-lead">Browse specialists, compare ratings and book the next free slot.</p>
+
+        <form method="GET" action="{{ url_for('doctors') }}" class="search-row" role="search">
+            <input type="hidden" name="specialty" value="{{ specialty }}">
+            <label for="q" class="visually-hidden">Search doctors</label>
+            <div class="search-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search by doctor name or specialty">
+            </div>
+            <label for="sort" class="visually-hidden">Sort by</label>
+            <select id="sort" name="sort" class="select" onchange="this.form.submit()">
+                {% for value, label in sort_options.items() %}
+                <option value="{{ value }}" {% if value == sort %}selected{% endif %}>Sort: {{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-lg">Search</button>
+        </form>
+
+        <nav class="filter-chips" aria-label="Filter by specialty">
+            <a href="{{ url_for('doctors', q=q, sort=sort) }}" class="filter-chip {{ 'active' if not specialty }}">All</a>
+            {% for s in specialties %}
+            <a href="{{ url_for('doctors', specialty=s, q=q, sort=sort) }}" class="filter-chip {{ 'active' if s == specialty }}">{{ s }}</a>
+            {% endfor %}
+        </nav>
+    </div>
+</section>
+
+<section class="wrap">
+    <div class="results-bar">
+        <p><strong>{{ cards|length }}</strong> doctor{{ '' if cards|length == 1 else 's' }} · {{ specialty or 'All specialties' }}{% if q %} · matching "{{ q }}"{% endif %}</p>
+        <p class="muted">Availability shown for the next 2 weeks</p>
+    </div>
+
+    {% if cards %}
+    <div class="doctor-grid">
+        {% for c in cards %}
+        <article class="doctor-card">
+            <div class="doctor-card-head">
+                <span class="avatar avatar-lg">{{ c.initials }}</span>
+                <div class="grow">
+                    <h2 class="doc-name">{{ c.doctor.name }}</h2>
+                    <p class="doc-specialty">{{ c.doctor.specialty }}</p>
+                    <p class="doc-meta">★ <strong>{{ c.doctor.rating }}</strong> ({{ c.doctor.review_count }} reviews) · {{ c.doctor.experience_years }} years experience</p>
+                </div>
+                {% if sort == 'match' and loop.first %}<span class="tag">Best match</span>{% endif %}
+            </div>
+
+            <div class="next-slot">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                {% if c.next_slot %}
+                <span>Next available: <strong>{{ c.next_slot.start_time | when }}</strong> · {{ c.free_slots }} open slots</span>
+                {% else %}
+                <span>No open slots in the next 2 weeks</span>
+                {% endif %}
+            </div>
+
+            <div class="card-actions">
+                <a href="{{ url_for('doctor_profile', doctor_id=c.doctor.id) }}" class="btn btn-outline">View profile</a>
+                {% if c.next_slot %}
+                <a href="{{ url_for('book_direct', doctor_id=c.doctor.id, slot_id=c.next_slot.id) }}" class="btn">Book next slot</a>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h2>No doctors found</h2>
+        <p>Try a different name or specialty, or <a href="{{ url_for('doctors') }}">clear the filters</a>.</p>
+    </div>
+    {% endif %}
+
+    <div class="cta-band cta-band-small">
+        <div>
+            <h2>Not sure which specialist you need?</h2>
+            <p>The symptom checker will point you to the right one and tell you how urgent it is.</p>
+        </div>
+        <a href="{{ url_for('check') }}" class="btn btn-lg">Check my symptoms</a>
+    </div>
+</section>
+{% endblock %}

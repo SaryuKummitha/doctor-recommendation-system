@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 560" role="img" aria-label="Illustration of a smiling doctor with a stethoscope and clipboard">
+<rect width="480" height="560" fill="#e6f4f1"/>
+<circle cx="390" cy="110" r="80" fill="#ccebe5"/>
+<circle cx="70" cy="470" r="110" fill="#d7efea"/>
+<path d="M90 110v32M74 126h32" stroke="#5fb3a5" stroke-width="7" stroke-linecap="round"/>
+<path d="M420 300v22M409 311h22" stroke="#5fb3a5" stroke-width="6" stroke-linecap="round"/>
+<circle cx="130" cy="260" r="6" fill="#9fd3c9"/>
+<circle cx="360" cy="230" r="5" fill="#9fd3c9"/>
+<path d="M110 560 C110 430 165 375 240 375 C315 375 370 430 370 560 Z" fill="#ffffff"/>
+<path d="M212 377 L240 445 L268 377 Z" fill="#0f766e"/>
+<path d="M206 378 L240 455 L224 500 L188 405 Z" fill="#edf2f2"/>
+<path d="M274 378 L240 455 L256 500 L292 405 Z" fill="#edf2f2"/>
+<rect x="221" y="322" width="38" height="60" rx="15" fill="#c48459"/>
+<ellipse cx="240" cy="268" rx="64" ry="72" fill="#d99a6c"/>
+<path d="M174 262 C166 192 208 170 245 172 C292 174 316 206 306 262 C298 230 270 214 240 218 C208 222 186 238 174 262 Z" fill="#2b2118"/>
+<circle cx="217" cy="272" r="5.5" fill="#2b2118"/>
+<circle cx="263" cy="272" r="5.5" fill="#2b2118"/>
+<path d="M220 303 Q240 318 260 303" stroke="#7a3e22" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M208 382 C192 430 204 474 232 482" stroke="#334155" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M272 382 C286 420 282 452 262 470" stroke="#334155" stroke-width="6" fill="none" stroke-linecap="round"/>
+<circle cx="240" cy="486" r="13" fill="#334155"/>
+<circle cx="240" cy="486" r="6" fill="#94a3b8"/>
+<g transform="rotate(-8 350 470)">
+<rect x="306" y="410" width="92" height="118" rx="10" fill="#0f766e"/>
+<rect x="316" y="428" width="72" height="92" rx="6" fill="#ffffff"/>
+<rect x="334" y="402" width="36" height="16" rx="6" fill="#334155"/>
+<path d="M328 450h48M328 466h48M328 482h32" stroke="#9fd3c9" stroke-width="5" stroke-linecap="round"/>
+<path d="M330 500l7 7 13-14" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<circle cx="318" cy="474" r="15" fill="#d99a6c"/>
+</svg>

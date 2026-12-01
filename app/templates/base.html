@@ -4,36 +4,75 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}CareRoute{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
-    <header class="navbar">
-        <a href="{{ url_for('home') }}" class="logo">CareRoute</a>
-                <nav>
-            <a href="{{ url_for('home') }}">Home</a>
-            <a href="{{ url_for('check') }}">Check symptoms</a>
-            {% if demo_mode %}<a href="{{ url_for('demo_doctors') }}">Demo logins</a>{% endif %}
-            {% if session.get('is_admin') %}
-            <a href="{{ url_for('admin.analytics') }}">Analytics</a>
-            <a href="{{ url_for('admin.logout') }}">Admin log out</a>
-            {% elif session.get('doctor_id') %}
-            <a href="{{ url_for('doctor_dashboard') }}">Dashboard</a>
-            <a href="{{ url_for('doctor_logout') }}">Log out</a>
-            {% else %}
-            <a href="{{ url_for('doctor_login') }}">Doctor login</a>
-            <a href="{{ url_for('admin.login') }}">Admin</a>
-            {% endif %}
-        </nav>
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="{{ url_for('home') }}" class="logo">
+                <span class="logo-mark">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </span>
+                CareRoute
+            </a>
+
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+
+            <nav id="site-nav" class="site-nav" aria-label="Main">
+                <a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint == 'home' }}">Home</a>
+                <a href="/doctors">Find a doctor</a>
+                <a href="{{ url_for('home') }}#how">How it works</a>
+                <a href="{{ url_for('home') }}#faq">FAQ</a>
+                {% if demo_mode %}<a href="{{ url_for('demo_doctors') }}" class="{{ 'active' if request.endpoint == 'demo_doctors' }}">Demo logins</a>{% endif %}
+                {% if session.get('is_admin') %}
+                <a href="{{ url_for('admin.analytics') }}" class="{{ 'active' if request.endpoint == 'admin.analytics' }}">Analytics</a>
+                <a href="{{ url_for('admin.logout') }}">Log out</a>
+                {% elif session.get('doctor_id') %}
+                <a href="{{ url_for('doctor_dashboard') }}" class="{{ 'active' if request.endpoint == 'doctor_dashboard' }}">Dashboard</a>
+                <a href="{{ url_for('doctor_logout') }}">Log out</a>
+                {% else %}
+                <a href="{{ url_for('doctor_login') }}" class="{{ 'active' if request.endpoint == 'doctor_login' }}">Doctor login</a>
+                {% endif %}
+                <a href="{{ url_for('check') }}" class="btn btn-sm nav-cta">Check symptoms</a>
+            </nav>
+        </div>
     </header>
 
-    <main class="container">
+    <main class="{% block main_class %}container{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="footer">
-        <p>CareRoute is a student project for decision support only. It is not medical advice.
-           In an emergency, call 911.</p>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-about">
+                <p class="footer-logo">CareRoute</p>
+                <p>A student project for decision support only. It is not medical advice. In an emergency, call 911.</p>
+            </div>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="{{ url_for('doctors') }}" class="{{ 'active' if request.endpoint in ['doctors', 'doctor_profile'] }}">Find a doctor</a>
+                <a href="{{ url_for('home') }}#how">How it works</a>
+                <a href="{{ url_for('doctor_login') }}">Doctor login</a>
+                <a href="{{ url_for('admin.login') }}">Admin</a>
+                <a href="https://github.com/SaryuKummitha/doctor-recommendation-system">GitHub</a>
+            </nav>
+        </div>
     </footer>
+
+    <script>
+        // Open and close the menu on small screens
+        const toggle = document.querySelector(".menu-toggle");
+        const nav = document.getElementById("site-nav");
+        toggle.addEventListener("click", () => {
+            const open = nav.classList.toggle("open");
+            toggle.setAttribute("aria-expanded", open);
+            toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+        });
+    </script>
 </body>
 </html>

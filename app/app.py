@@ -17,12 +17,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")   # read settings from .env, if it exists
 sys.path.append(str(BASE_DIR))
 from src.triage import triage  # noqa: E402
-from src.specialties import ALL_SPECIALTIES, get_specialty  # noqa: E402
+from src.specialties import ALL_SPECIALTIES, SPECIALTY_ICONS, get_specialty  # noqa: E402
 from src.recommender import rank_doctors  # noqa: E402
 from models import db, Doctor, Slot, Appointment  # noqa: E402
 from seed import seed_database, DEMO_PASSWORD  # noqa: E402
 from notifications import notify_booking  # noqa: E402
 from admin import admin_bp  # noqa: E402
+
 app = Flask(__name__)
 
 # Signs the session cookie. Use a real secret (environment variable) before deploying anywhere.
@@ -115,20 +116,24 @@ def booking_window_end(level):
     return day + timedelta(days=1)   # include the whole last day
 
 
+def free_slots(doctor_id, window_end):
+    """A doctor's open future slots before window_end, earliest first."""
+    return (Slot.query
+            .filter(Slot.doctor_id == doctor_id,
+                    Slot.is_booked.is_(False),
+                    Slot.start_time > datetime.now(),
+                    Slot.start_time < window_end)
+            .order_by(Slot.start_time)
+            .all())
+
+
 def recommend_doctors(specialty, level, top_n=3, slots_per_doctor=6):
-    now = datetime.now()
     window_end = booking_window_end(level)
     overall_mean = db.session.query(func.avg(Doctor.rating)).scalar() or 4.0
 
     candidates = []
     for doc in Doctor.query.filter_by(specialty=specialty).all():
-        free = (Slot.query
-                .filter(Slot.doctor_id == doc.id,
-                        Slot.is_booked.is_(False),
-                        Slot.start_time > now,
-                        Slot.start_time < window_end)
-                .order_by(Slot.start_time)
-                .all())
+        free = free_slots(doc.id, window_end)
         candidates.append({
             "doctor": doc,
             "rating": doc.rating,
@@ -140,6 +145,24 @@ def recommend_doctors(specialty, level, top_n=3, slots_per_doctor=6):
 
     ranked = [c for c in rank_doctors(candidates, overall_mean) if c["free_slots"] > 0]
     return ranked[:top_n]
+
+
+def initials(name):
+    """'Dr. Lindsay Blair' -> 'LB'."""
+    parts = [p for p in name.replace("Dr.", "").split() if p]
+    return "".join(p[0] for p in parts[:2]).upper()
+
+
+@app.template_filter("when")
+def when_filter(dt):
+    """Friendly slot time: 'Today, 9:00 AM', 'Tomorrow, 2:00 PM', 'Thu Dec 03, 10:00 AM'."""
+    today = datetime.now().date()
+    time_part = dt.strftime("%I:%M %p").lstrip("0")
+    if dt.date() == today:
+        return f"Today, {time_part}"
+    if dt.date() == today + timedelta(days=1):
+        return f"Tomorrow, {time_part}"
+    return dt.strftime("%a %b %d, ") + time_part
 
 
 def doctor_required(view):
@@ -156,8 +179,99 @@ def doctor_required(view):
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    # Number of doctors in each specialty, for the "Browse by specialty" section
+    counts = dict(db.session.query(Doctor.specialty, func.count(Doctor.id))
+                  .group_by(Doctor.specialty).all())
+    specialties = [{"name": s, "count": counts.get(s, 0), "icon": SPECIALTY_ICONS.get(s, "")}
+                   for s in ALL_SPECIALTIES]
+    return render_template("index.html", specialties=specialties)
 
+
+# ---------------- Find a doctor ----------------
+
+SORT_OPTIONS = {
+    "match": "Best match",
+    "rating": "Highest rated",
+    "experience": "Most experienced",
+    "soonest": "Soonest available",
+}
+
+
+@app.route("/doctors")
+def doctors():
+    q = request.args.get("q", "").strip()
+    specialty = request.args.get("specialty", "")
+    sort = request.args.get("sort", "match")
+    if specialty not in ALL_SPECIALTIES:
+        specialty = ""
+    if sort not in SORT_OPTIONS:
+        sort = "match"
+
+    query = Doctor.query
+    if specialty:
+        query = query.filter_by(specialty=specialty)
+    if q:
+        like = f"%{q}%"
+        query = query.filter(Doctor.name.ilike(like) | Doctor.specialty.ilike(like))
+
+    window_end = booking_window_end("Routine")
+    overall_mean = db.session.query(func.avg(Doctor.rating)).scalar() or 4.0
+
+    cards = []
+    for doc in query.all():
+        slots = free_slots(doc.id, window_end)
+        cards.append({
+            "doctor": doc,
+            "initials": initials(doc.name),
+            "rating": doc.rating,
+            "review_count": doc.review_count,
+            "experience_years": doc.experience_years,
+            "free_slots": len(slots),
+            "next_slot": slots[0] if slots else None,
+        })
+
+    cards = rank_doctors(cards, overall_mean)   # adds a match score, best first
+    if sort == "rating":
+        cards.sort(key=lambda c: (c["rating"], c["review_count"]), reverse=True)
+    elif sort == "experience":
+        cards.sort(key=lambda c: c["experience_years"], reverse=True)
+    elif sort == "soonest":
+        cards.sort(key=lambda c: c["next_slot"].start_time if c["next_slot"] else datetime.max)
+
+    return render_template("doctors.html", cards=cards, q=q, specialty=specialty, sort=sort,
+                           sort_options=SORT_OPTIONS, specialties=ALL_SPECIALTIES)
+
+
+@app.route("/doctors/<int:doctor_id>")
+def doctor_profile(doctor_id):
+    doc = db.get_or_404(Doctor, doctor_id)
+    slots = free_slots(doc.id, booking_window_end("Routine"))
+
+    # Group the free slots by day: [(date, [slot, slot, ...]), ...]
+    days = {}
+    for s in slots:
+        days.setdefault(s.start_time.date(), []).append(s)
+
+    return render_template("doctor_profile.html", doctor=doc, initials=initials(doc.name),
+                           days=list(days.items()), free_count=len(slots))
+
+
+@app.route("/doctors/<int:doctor_id>/book/<int:slot_id>")
+def book_direct(doctor_id, slot_id):
+    """Book from a doctor's profile without the symptom checker (treated as Routine)."""
+    slot = db.get_or_404(Slot, slot_id)
+    if slot.doctor_id != doctor_id:
+        abort(404)
+    session["assessment"] = {
+        "symptoms": [],
+        "level": "Routine",
+        "condition": None,
+        "specialty": slot.doctor.specialty,
+    }
+    return redirect(url_for("book", slot_id=slot_id))
+
+
+# ---------------- Symptom checker and booking ----------------
 
 @app.route("/check", methods=["GET", "POST"])
 def check():

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Illustration of a shield with a medical cross">
+<circle cx="160" cy="160" r="150" fill="#14524d"/>
+<circle cx="160" cy="160" r="112" fill="#1a6560"/>
+<path d="M20 200h70l18-34 22 62 20-46h42l16-22 18 40h94" stroke="#5fb3a5" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+<path d="M160 62l78 28v62c0 54-34 92-78 112-44-20-78-58-78-112V90z" fill="#ffffff"/>
+<path d="M160 76l64 23v53c0 45-27 77-64 95z" fill="#e6f4f1"/>
+<rect x="144" y="112" width="32" height="96" rx="8" fill="#0f766e"/>
+<rect x="112" y="144" width="96" height="32" rx="8" fill="#0f766e"/>
+<circle cx="250" cy="72" r="20" fill="#16a34a"/>
+<path d="M240 72l7 7 13-14" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
