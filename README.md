@@ -1,4 +1,4 @@
-# doctor-recommendation-system
+
 # CareRoute: Predictive Doctor Recommendation and Appointment Triage
 
 A data-driven web application that predicts likely conditions from patient symptoms, assesses how urgent the case is, and recommends the right specialists with appointment slots matched to that urgency.
