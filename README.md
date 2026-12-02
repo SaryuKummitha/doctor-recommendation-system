@@ -6,7 +6,9 @@ A data-driven web application that predicts likely conditions from patient sympt
 Built as the final project for my Master's in Information Systems, with a focus on **data analysis, machine learning, and visualization**.
 
 > **Disclaimer:** CareRoute is a student project for decision support only. It is not a medical device and does not provide medical advice.
+
 **Live demo:** https://careroute-lrxj.onrender.com (the free server may take up to a minute to wake up on the first visit)
+
 ![Home page](docs/screenshots/home.png)
 
 ---
